@@ -3,8 +3,10 @@
 R1. Solo se venden productos del menú.
 R2. Cada línea pide al menos una unidad y el pedido no puede estar vacío.
 R3. Si el subtotal llega a $50.000, se descuenta el 10 %.
+R6. Máximo 10 unidades de cada producto, sumando las líneas repetidas.
 """
 
+from collections import Counter
 from dataclasses import dataclass
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
@@ -20,6 +22,7 @@ PRECIOS = {
 
 UMBRAL_DESCUENTO = 50_000
 PORCENTAJE_DESCUENTO = 10
+MAXIMO_UNIDADES = 10
 
 
 class PedidoInvalido(ValueError):
@@ -59,6 +62,14 @@ def calcular_total(lineas: list[Linea], hoy: date | None = None) -> Resumen:
         if linea.cantidad < 1:
             raise PedidoInvalido("La cantidad debe ser al menos 1")
         subtotal += PRECIOS[linea.producto] * linea.cantidad
+
+    # R6: máximo 10 unidades por producto, sumando líneas repetidas
+    unidades = Counter()
+    for linea in lineas:
+        unidades[linea.producto] += linea.cantidad
+    for producto, cantidad in unidades.items():
+        if cantidad > MAXIMO_UNIDADES:
+            raise PedidoInvalido(f"Máximo {MAXIMO_UNIDADES} unidades de {producto}")
 
     # R3: 10 % de descuento desde $50.000
     descuento = 0
