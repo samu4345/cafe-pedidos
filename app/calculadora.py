@@ -3,6 +3,7 @@
 R1. Solo se venden productos del menú.
 R2. Cada línea pide al menos una unidad y el pedido no puede estar vacío.
 R3. Si el subtotal llega a $50.000, se descuenta el 10 %.
+R5. El cupón CAFE10 descuenta $10.000 después de R3; el total nunca es negativo.
 """
 
 from dataclasses import dataclass
@@ -20,6 +21,7 @@ PRECIOS = {
 
 UMBRAL_DESCUENTO = 50_000
 PORCENTAJE_DESCUENTO = 10
+CUPONES = {"CAFE10": 10_000}
 
 
 class PedidoInvalido(ValueError):
@@ -43,7 +45,9 @@ def hoy_en_bogota() -> date:
     return datetime.now(ZONA_BOGOTA).date()
 
 
-def calcular_total(lineas: list[Linea], hoy: date | None = None) -> Resumen:
+def calcular_total(
+    lineas: list[Linea], hoy: date | None = None, cupon: str | None = None
+) -> Resumen:
     hoy = hoy or hoy_en_bogota()
 
     # R2: el pedido no puede estar vacío
@@ -64,5 +68,11 @@ def calcular_total(lineas: list[Linea], hoy: date | None = None) -> Resumen:
     descuento = 0
     if subtotal >= UMBRAL_DESCUENTO:
         descuento = subtotal * PORCENTAJE_DESCUENTO // 100
+
+    # R5: cupón después del 10 %, sin dejar el total negativo
+    if cupon is not None:
+        if cupon not in CUPONES:
+            raise PedidoInvalido("Cupón inválido")
+        descuento += min(CUPONES[cupon], subtotal - descuento)
 
     return Resumen(subtotal=subtotal, descuento=descuento, total=subtotal - descuento)

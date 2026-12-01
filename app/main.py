@@ -27,10 +27,10 @@ def health():
 
 
 @app.post("/api/pedidos/total", response_model=Total)
-def total_pedido(pedido: Pedido):
+def total_pedido(pedido: Pedido, cupon: str | None = None):
     lineas = [Linea(i.producto, i.cantidad) for i in pedido.items]
     try:
-        resumen = calcular_total(lineas)
+        resumen = calcular_total(lineas, cupon=cupon)
     except PedidoInvalido as error:
         raise HTTPException(status_code=400, detail=str(error))
     return Total(**resumen.__dict__)
