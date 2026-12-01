@@ -40,3 +40,24 @@ def test_r3_descuento_justo_en_el_umbral():
         [Linea("CAPUCHINO", 2), Linea("CAFE_CASA", 1), Linea("TINTO", 1)], hoy=LUNES
     )
     assert (r.subtotal, r.descuento, r.total) == (50_000, 5_000, 45_000)
+
+
+# HU-R6 · máximo 10 unidades por producto
+def test_r6_diez_unidades_es_valido():
+    r = calcular_total([Linea("TINTO", 10)], hoy=LUNES)
+    assert r.subtotal == 30_000
+
+
+def test_r6_once_unidades_es_invalido_y_dice_el_producto():
+    with pytest.raises(PedidoInvalido, match="Máximo 10 unidades de TINTO"):
+        calcular_total([Linea("TINTO", 11)], hoy=LUNES)
+
+
+def test_r6_suma_las_lineas_del_mismo_producto():
+    with pytest.raises(PedidoInvalido, match="Máximo 10 unidades de TINTO"):
+        calcular_total([Linea("TINTO", 6), Linea("TINTO", 5)], hoy=LUNES)
+
+
+def test_r6_el_limite_es_por_producto():
+    r = calcular_total([Linea("TINTO", 10), Linea("PANDEBONO", 10)], hoy=LUNES)
+    assert r.subtotal == 65_000
