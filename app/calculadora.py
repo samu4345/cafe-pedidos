@@ -3,6 +3,7 @@
 R1. Solo se venden productos del menú.
 R2. Cada línea pide al menos una unidad y el pedido no puede estar vacío.
 R3. Si el subtotal llega a $50.000, se descuenta el 10 %.
+R4. Los martes (hora de Bogotá) el café de la casa cuesta la mitad.
 """
 
 from dataclasses import dataclass
@@ -20,6 +21,7 @@ PRECIOS = {
 
 UMBRAL_DESCUENTO = 50_000
 PORCENTAJE_DESCUENTO = 10
+MARTES = 1  # date.weekday(): lunes = 0
 
 
 class PedidoInvalido(ValueError):
@@ -43,6 +45,13 @@ def hoy_en_bogota() -> date:
     return datetime.now(ZONA_BOGOTA).date()
 
 
+def precio_unitario(producto: str, hoy: date) -> int:
+    # R4: los martes el café de la casa cuesta la mitad
+    if producto == "CAFE_CASA" and hoy.weekday() == MARTES:
+        return PRECIOS[producto] // 2
+    return PRECIOS[producto]
+
+
 def calcular_total(lineas: list[Linea], hoy: date | None = None) -> Resumen:
     hoy = hoy or hoy_en_bogota()
 
@@ -58,7 +67,7 @@ def calcular_total(lineas: list[Linea], hoy: date | None = None) -> Resumen:
         # R2: al menos una unidad
         if linea.cantidad < 1:
             raise PedidoInvalido("La cantidad debe ser al menos 1")
-        subtotal += PRECIOS[linea.producto] * linea.cantidad
+        subtotal += precio_unitario(linea.producto, hoy) * linea.cantidad
 
     # R3: 10 % de descuento desde $50.000
     descuento = 0
